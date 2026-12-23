@@ -113,7 +113,7 @@ jobs:
       - name: Build Stage 1 - Compact Transit initramfs.itb
         run: |
           cd zwrt
-          rm -rf files package/luci-theme-winbox
+          rm -rf files package/luci-theme-vantage package/luci-app-vantage
           cp feeds.conf.default feeds.conf.orig
           ./scripts/feeds update -a
           ./scripts/feeds install -a
@@ -156,19 +156,11 @@ jobs:
           p.write_text(s)
           PY
 
-          # Bundle luci-theme-winbox (+ ZWRT/LEDE addons) without setting it as default theme
-          rm -rf package/luci-theme-winbox
-          git clone --depth 1 https://github.com/LianZiZhou/luci-theme-winbox.git package/luci-theme-winbox
-          rm -rf package/luci-theme-winbox/.git package/luci-theme-winbox/screenshots package/luci-theme-winbox/.re
-          cat > package/luci-theme-winbox/root/etc/uci-defaults/30_luci-theme-winbox <<'WBEOF'
-          #!/bin/sh
-          if [ "$(uci -q get luci.themes.WinBox)" != "/luci-static/winbox" ]; then
-          	uci set luci.themes.WinBox=/luci-static/winbox
-          	uci commit luci
-          fi
-          exit 0
-          WBEOF
-          chmod 0755 package/luci-theme-winbox/root/etc/uci-defaults/30_luci-theme-winbox
+          # Bundle Vantage as the ONLY theme (theme + live dashboard)
+          rm -rf ../vantage-src package/luci-theme-vantage package/luci-app-vantage
+          git clone --depth 1 https://github.com/anothaDev/luci-theme-vantage.git ../vantage-src
+          cp -a ../vantage-src/luci-theme-vantage package/luci-theme-vantage
+          cp -a ../vantage-src/luci-app-vantage package/luci-app-vantage
 
           # Stage custom rootfs overlay (files/ + files-full/: tuning, FTTR master on by default)
           (export BUILD_DIR="$PWD"; . ../toolkit/scripts/wsl_build_common.sh; zwrt_stage_overlay files files-full)
@@ -200,14 +192,17 @@ jobs:
           CONFIG_DEVEL=y
           CONFIG_CCACHE=y
 
-          # Theme & storage/NAS/sharing LuCI apps (no iStore; WinBox bundled as non-default theme)
-          CONFIG_PACKAGE_luci-theme-argon=y
-          CONFIG_PACKAGE_luci-app-argon-config=y
-          CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn=y
-          CONFIG_PACKAGE_luci-theme-winbox=y
-          CONFIG_PACKAGE_luci-theme-winbox-legacy=y
-          CONFIG_PACKAGE_luci-theme-winbox-addon-zwrt=y
-          CONFIG_PACKAGE_luci-theme-winbox-addon-lede=y
+          # Vantage is the only theme; disable all other themes
+          # CONFIG_PACKAGE_luci-theme-argon is not set
+          # CONFIG_PACKAGE_luci-app-argon-config is not set
+          # CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn is not set
+          # CONFIG_PACKAGE_luci-theme-winbox is not set
+          # CONFIG_PACKAGE_luci-theme-winbox-legacy is not set
+          # CONFIG_PACKAGE_luci-theme-winbox-addon-zwrt is not set
+          # CONFIG_PACKAGE_luci-theme-winbox-addon-lede is not set
+          # CONFIG_PACKAGE_luci-theme-design is not set
+          CONFIG_PACKAGE_luci-theme-vantage=y
+          CONFIG_PACKAGE_luci-app-vantage=y
           CONFIG_PACKAGE_luci-app-diskman=y
           CONFIG_PACKAGE_luci-i18n-diskman-zh-cn=y
           CONFIG_PACKAGE_luci-app-filetransfer=y
