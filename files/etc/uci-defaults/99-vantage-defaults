@@ -1,0 +1,29 @@
+#!/bin/sh
+# Default to Vantage as the only LuCI theme; set factory Wi-Fi to Superman / WPA2.
+# Runs once on first boot via /etc/uci-defaults (removed after execution).
+
+uci set luci.core.mediaurlbase='/luci-static/vantage'
+uci -q delete luci.core.zx279133_theme
+for entry in $(uci -q show luci.themes | cut -d= -f1); do
+	uci -q delete "$entry"
+done
+uci set luci.themes.Vantage='/luci-static/vantage'
+
+for iface in default_radio0 default_radio1; do
+	uci set "wireless.${iface}.ssid"='Superman'
+	uci set "wireless.${iface}.encryption"='psk2'
+	uci set "wireless.${iface}.key"='@1234567890'
+done
+
+uci set zmesh.global.ssid='Superman'
+uci set zmesh.global.encryption='psk2'
+uci set zmesh.global.key='@1234567890'
+uci set zmesh.global.ssid_5g='Superman'
+uci set zmesh.global.encryption_5g='psk2'
+uci set zmesh.global.key_5g='@1234567890'
+uci set zmesh.global.onboard_state='configured'
+
+uci commit luci
+uci commit wireless
+uci commit zmesh
+exit 0
